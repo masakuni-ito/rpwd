@@ -4,11 +4,16 @@ A Rust-based pwd alternative with advanced display options.
 
 ## Installation
 
+```bash
+brew tap masakuni-ito/rpwd
+brew install rpwd
+```
+
 From Source
 
 To build and install this utility, ensure you have [Rust](https://www.rust-lang.org/) installed, then run:
 
-```
+```bash
 git clone https://github.com/masakuni-ito/rpwd.git
 cd rpwd
 cargo install --path .
