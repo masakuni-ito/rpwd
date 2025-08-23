@@ -2,7 +2,16 @@
 name = "rpwd"
 version = "0.1.0"
 edition = "2024"
+repository = "https://github.com/masakuni-ito/rpwd"
+homepage  = "https://github.com/masakuni-ito/rpwd"
+description = "A Rust-based pwd alternative with advanced display options."
+license = "MIT"
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
 colored = "3"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
