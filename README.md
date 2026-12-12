@@ -2,6 +2,10 @@
 
 A Rust-based pwd alternative with advanced display options.
 
+## Supported platforms
+
+macOS and Linux. Windows is not supported.
+
 ## Installation
 
 ```bash
