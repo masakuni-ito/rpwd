@@ -1,15 +1,12 @@
-mod args;
-mod format;
-mod path;
-
 use clap::Parser;
+use rpwd::{args::Args, format, path};
 use std::io;
 use std::process;
 
-fn run() -> Result<bool, io::Error> {
-    let args = args::Args::parse();
+fn run() -> Result<(), io::Error> {
+    let args = Args::parse();
 
-    let path_components = path::get_current_dir(args.logical, args.physical)?;
+    let path_components = path::get_current_dir(args.physical)?;
 
     let path_components = format::add_separator(args.divide, path_components);
 
@@ -19,7 +16,7 @@ fn run() -> Result<bool, io::Error> {
 
     println!("{}", path_components.join(""));
 
-    Ok(true)
+    Ok(())
 }
 
 fn main() {

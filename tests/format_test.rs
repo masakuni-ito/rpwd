@@ -2,7 +2,7 @@
 mod tests {
     use colored::*;
     use rpwd::format::*;
-    use std::path::MAIN_SEPARATOR;
+    use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR};
 
     #[test]
     fn test_add_separator_with_divide() {
@@ -66,8 +66,8 @@ mod tests {
             "music".to_string(),
         ];
 
-        let expected_colors = vec![
-            MAIN_SEPARATOR.to_string().color(Color::Red).to_string(),
+        let expected_colors = [
+            MAIN_SEPARATOR_STR.color(Color::Red).to_string(),
             "home".color(Color::Green).to_string(),
             "user".color(Color::Yellow).to_string(),
             "documents".color(Color::Blue).to_string(),
