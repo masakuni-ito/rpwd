@@ -11,6 +11,10 @@ const GREEN: &str = "\x1b[32m";
 const YELLOW: &str = "\x1b[33m";
 const RESET: &str = "\x1b[0m";
 
+/// A short real directory that exists on both macOS and Linux and is not a symlink.
+/// `-L` only uses `$PWD` when it is the current directory, so display tests run here.
+const SHORT_DIR: &str = "/usr/bin";
+
 /// A command with a predictable environment: color-related variables are cleared
 /// so that results do not depend on the developer's shell or the CI runner.
 fn rpwd() -> Command {
@@ -18,6 +22,13 @@ fn rpwd() -> Command {
     cmd.env_remove("CLICOLOR_FORCE")
         .env_remove("CLICOLOR")
         .env_remove("NO_COLOR");
+    cmd
+}
+
+/// `rpwd()` running in `SHORT_DIR` with a matching `$PWD`.
+fn rpwd_in_short_dir() -> Command {
+    let mut cmd = rpwd();
+    cmd.current_dir(SHORT_DIR).env("PWD", SHORT_DIR);
     cmd
 }
 
@@ -34,51 +45,34 @@ fn real_dir_and_symlink(name: &str) -> (PathBuf, PathBuf) {
     (real, link)
 }
 
+fn line(path: &Path) -> String {
+    format!("{}\n", path.display())
+}
+
+// --- -L / -P ---------------------------------------------------------------
+
 #[test]
 fn prints_pwd_by_default() {
-    rpwd()
-        .env("PWD", "/a/b/c")
+    rpwd_in_short_dir()
         .assert()
         .success()
-        .stdout("/a/b/c\n")
+        .stdout(format!("{SHORT_DIR}\n"))
         .stderr("");
-}
-
-#[test]
-fn logical_prints_pwd() {
-    rpwd()
-        .arg("-L")
-        .env("PWD", "/a/b/c")
-        .assert()
-        .success()
-        .stdout("/a/b/c\n");
-}
-
-#[test]
-fn physical_ignores_pwd() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .canonicalize()
-        .unwrap();
-    rpwd()
-        .arg("-P")
-        .current_dir(&dir)
-        .env("PWD", "/not/the/real/dir")
-        .assert()
-        .success()
-        .stdout(format!("{}\n", dir.display()));
 }
 
 #[test]
 fn logical_keeps_symlink_and_physical_resolves_it() {
     let (real, link) = real_dir_and_symlink("symlink_case");
 
-    rpwd()
-        .arg("-L")
-        .current_dir(&link)
-        .env("PWD", &link)
-        .assert()
-        .success()
-        .stdout(format!("{}\n", link.display()));
+    for args in [&[][..], &["-L"][..]] {
+        rpwd()
+            .args(args)
+            .current_dir(&link)
+            .env("PWD", &link)
+            .assert()
+            .success()
+            .stdout(line(&link));
+    }
 
     rpwd()
         .arg("-P")
@@ -86,62 +80,146 @@ fn logical_keeps_symlink_and_physical_resolves_it() {
         .env("PWD", &link)
         .assert()
         .success()
-        .stdout(format!("{}\n", real.display()));
+        .stdout(line(&real));
+}
+
+/// POSIX: "If both -L and -P are specified, the last one shall apply."
+#[test]
+fn last_of_logical_and_physical_wins() {
+    let (real, link) = real_dir_and_symlink("last_wins_case");
+
+    rpwd()
+        .args(["-L", "-P"])
+        .current_dir(&link)
+        .env("PWD", &link)
+        .assert()
+        .success()
+        .stdout(line(&real));
+
+    rpwd()
+        .args(["-P", "-L"])
+        .current_dir(&link)
+        .env("PWD", &link)
+        .assert()
+        .success()
+        .stdout(line(&link));
+}
+
+/// POSIX: if `$PWD` is not an absolute pathname of the current directory, or contains
+/// `.` or `..` components, `-L` behaves as `-P`.
+#[test]
+fn logical_falls_back_to_physical_when_pwd_is_unusable() {
+    let (real, link) = real_dir_and_symlink("fallback_case");
+    let link_str = link.to_str().unwrap();
+
+    let unusable = [
+        "".to_string(),                // empty
+        "real".to_string(),            // relative
+        "/".to_string(),               // another directory
+        "/does/not/exist".to_string(), // nonexistent
+        format!("{link_str}/."),       // dot component
+        format!("{link_str}/../link"), // dot-dot component
+        format!("{}/./link", link.parent().unwrap().display()),
+    ];
+
+    for pwd in unusable {
+        rpwd()
+            .current_dir(&link)
+            .env("PWD", &pwd)
+            .assert()
+            .success()
+            .stdout(line(&real))
+            .stderr("");
+    }
 }
 
 #[test]
-fn divide_adds_spaces_around_separators() {
+fn logical_falls_back_to_physical_without_pwd() {
+    let (real, link) = real_dir_and_symlink("unset_case");
+
     rpwd()
-        .arg("-d")
-        .env("PWD", "/a/b")
+        .current_dir(&link)
+        .env_remove("PWD")
         .assert()
         .success()
-        .stdout(" / a / b\n");
+        .stdout(line(&real))
+        .stderr("");
+}
+
+#[test]
+fn physical_ignores_pwd() {
+    rpwd()
+        .arg("-P")
+        .current_dir(SHORT_DIR)
+        .env("PWD", "/")
+        .assert()
+        .success()
+        .stdout(format!("{SHORT_DIR}\n"));
+}
+
+// --- display options -------------------------------------------------------
+
+#[test]
+fn divide_adds_spaces_around_separators() {
+    rpwd_in_short_dir()
+        .arg("-d")
+        .assert()
+        .success()
+        .stdout(" / usr / bin\n");
 }
 
 #[test]
 fn stairs_puts_each_component_on_its_own_indented_line() {
-    rpwd()
+    rpwd_in_short_dir()
         .arg("-s")
-        .env("PWD", "/a/b")
         .assert()
         .success()
-        .stdout("/\n  a/\n    b\n");
+        .stdout("/\n  usr/\n    bin\n");
 }
 
 #[test]
 fn color_is_disabled_when_stdout_is_not_a_terminal() {
-    rpwd()
+    rpwd_in_short_dir()
         .arg("-c")
-        .env("PWD", "/a/b")
         .assert()
         .success()
-        .stdout("/a/b\n");
+        .stdout(format!("{SHORT_DIR}\n"));
 }
 
 #[test]
 fn color_is_applied_when_forced() {
-    rpwd()
+    rpwd_in_short_dir()
         .arg("-c")
-        .env("PWD", "/a/b")
-        .env("CLICOLOR_FORCE", "1")
-        .assert()
-        .success()
-        .stdout(format!("{RED}/{RESET}{GREEN}a/{RESET}{YELLOW}b{RESET}\n"));
-}
-
-#[test]
-fn all_display_options_combined() {
-    rpwd()
-        .arg("-dcs")
-        .env("PWD", "/a/b")
         .env("CLICOLOR_FORCE", "1")
         .assert()
         .success()
         .stdout(format!(
-            "{RED} / {RESET}\n  {GREEN}a / {RESET}\n    {YELLOW}b{RESET}\n"
+            "{RED}/{RESET}{GREEN}usr/{RESET}{YELLOW}bin{RESET}\n"
         ));
 }
+
+#[test]
+fn all_display_options_combined() {
+    rpwd_in_short_dir()
+        .arg("-dcs")
+        .env("CLICOLOR_FORCE", "1")
+        .assert()
+        .success()
+        .stdout(format!(
+            "{RED} / {RESET}\n  {GREEN}usr / {RESET}\n    {YELLOW}bin{RESET}\n"
+        ));
+}
+
+#[test]
+fn repeated_flags_are_accepted() {
+    rpwd_in_short_dir()
+        .args(["-d", "-d"])
+        .assert()
+        .success()
+        .stdout(" / usr / bin\n");
+}
+
+// --- help, version, errors -------------------------------------------------
 
 #[test]
 fn help_lists_all_options() {
@@ -176,30 +254,4 @@ fn unknown_option_fails_with_usage_error() {
         .code(2)
         .stdout("")
         .stderr(predicate::str::contains("unexpected argument '--bogus'"));
-}
-
-#[test]
-fn physical_works_without_pwd() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .canonicalize()
-        .unwrap();
-    rpwd()
-        .arg("-P")
-        .current_dir(&dir)
-        .env_remove("PWD")
-        .assert()
-        .success()
-        .stdout(format!("{}\n", dir.display()));
-}
-
-/// Documents current behavior: without `$PWD` the logical mode exits with 1
-/// and prints nothing. Update this test if that behavior is changed.
-#[test]
-fn default_mode_fails_without_pwd() {
-    rpwd()
-        .env_remove("PWD")
-        .assert()
-        .code(1)
-        .stdout("")
-        .stderr("");
 }

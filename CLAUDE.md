@@ -17,7 +17,7 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy and tests on Ubuntu and macOS. 
 
 - `src/main.rs` – entry point; pipeline: get path → `add_separator` → `format_color` → `format_stairs` → print
 - `src/args.rs` – CLI options (clap derive)
-- `src/path.rs` – reads the current directory (`$PWD` for logical, `current_dir()` for physical) and splits it into components
+- `src/path.rs` – reads the current directory and splits it into components. `-L` uses `$PWD` only if it is absolute, has no `.`/`..` components and is the current directory (POSIX); otherwise it falls back to `current_dir()` like `-P`
 - `src/format.rs` – pure formatting functions
 - `src/lib.rs` – exposes the modules for the tests
 
@@ -25,9 +25,10 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy and tests on Ubuntu and macOS. 
 
 - `tests/format_test.rs` – unit tests for `src/format.rs`
 - `tests/args_test.rs` – unit tests for argument parsing, including `Args::command().debug_assert()`
+- `tests/path_test.rs` – unit tests for the textual `$PWD` check
 - `tests/cli_test.rs` – end-to-end tests that run the built binary with `assert_cmd` and check stdout, stderr and exit codes
 
-When changing a CLI option or its output, update `tests/args_test.rs`, `tests/cli_test.rs` and the options table in `README.md` too. In end-to-end tests, set `PWD` explicitly and keep color-related env vars cleared (see `rpwd()` in `tests/cli_test.rs`) so results do not depend on the environment.
+When changing a CLI option or its output, update `tests/args_test.rs`, `tests/cli_test.rs` and the options table in `README.md` too. In end-to-end tests, set both the working directory and `PWD` explicitly (`-L` ignores a `PWD` that is not the current directory) and keep color-related env vars cleared (see `rpwd()` in `tests/cli_test.rs`) so results do not depend on the environment.
 
 ## Branches
 
