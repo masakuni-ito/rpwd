@@ -73,12 +73,31 @@ fn combined_short_flags() {
     assert_eq!(flags(&parse(&["-dcs"])), (false, false, true, true, true));
 }
 
+/// POSIX: "If both -L and -P are specified, the last one shall apply."
 #[test]
-fn logical_and_physical_can_be_given_together() {
+fn last_of_logical_and_physical_wins() {
     assert_eq!(
         flags(&parse(&["-L", "-P"])),
-        (true, true, false, false, false)
+        (false, true, false, false, false)
     );
+    assert_eq!(
+        flags(&parse(&["-P", "-L"])),
+        (true, false, false, false, false)
+    );
+    assert_eq!(flags(&parse(&["-LPL"])), (true, false, false, false, false));
+    assert_eq!(
+        flags(&parse(&["--physical", "--logical", "--physical"])),
+        (false, true, false, false, false)
+    );
+}
+
+#[test]
+fn repeated_flags_are_accepted() {
+    assert_eq!(
+        flags(&parse(&["-d", "-d", "-L", "-L"])),
+        (true, false, true, false, false)
+    );
+    assert_eq!(flags(&parse(&["-ss"])), (false, false, false, false, true));
 }
 
 #[test]
