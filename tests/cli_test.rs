@@ -158,6 +158,17 @@ fn help_lists_all_options() {
 }
 
 #[test]
+fn version_prints_package_version() {
+    let expected = format!("rpwd {}\n", env!("CARGO_PKG_VERSION"));
+    rpwd()
+        .arg("--version")
+        .assert()
+        .success()
+        .stdout(expected.clone());
+    rpwd().arg("-V").assert().success().stdout(expected);
+}
+
+#[test]
 fn unknown_option_fails_with_usage_error() {
     rpwd()
         .arg("--bogus")
