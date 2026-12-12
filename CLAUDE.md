@@ -18,10 +18,16 @@ CI (`.github/workflows/ci.yml`) runs fmt, clippy and tests on Ubuntu and macOS. 
 - `src/main.rs` – entry point; pipeline: get path → `add_separator` → `format_color` → `format_stairs` → print
 - `src/args.rs` – CLI options (clap derive)
 - `src/path.rs` – reads the current directory (`$PWD` for logical, `current_dir()` for physical) and splits it into components
-- `src/format.rs` – pure formatting functions; covered by `tests/format_test.rs`
-- `src/lib.rs` – exposes the modules for the integration tests
+- `src/format.rs` – pure formatting functions
+- `src/lib.rs` – exposes the modules for the tests
 
-When adding or changing a CLI option, update the options table in `README.md` too.
+## Tests
+
+- `tests/format_test.rs` – unit tests for `src/format.rs`
+- `tests/args_test.rs` – unit tests for argument parsing, including `Args::command().debug_assert()`
+- `tests/cli_test.rs` – end-to-end tests that run the built binary with `assert_cmd` and check stdout, stderr and exit codes
+
+When changing a CLI option or its output, update `tests/args_test.rs`, `tests/cli_test.rs` and the options table in `README.md` too. In end-to-end tests, set `PWD` explicitly and keep color-related env vars cleared (see `rpwd()` in `tests/cli_test.rs`) so results do not depend on the environment.
 
 ## Branches
 
