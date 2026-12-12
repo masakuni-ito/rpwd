@@ -1,6 +1,7 @@
 use clap::Parser;
 
 #[derive(Parser)]
+#[command(version)]
 pub struct Args {
     #[arg(
         short = 'L',

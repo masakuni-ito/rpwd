@@ -2,7 +2,7 @@
 mod tests {
     use colored::*;
     use rpwd::format::*;
-    use std::path::MAIN_SEPARATOR;
+    use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR};
 
     #[test]
     fn test_add_separator_with_divide() {
@@ -56,6 +56,10 @@ mod tests {
 
     #[test]
     fn test_format_color_enabled_with_cycle() {
+        // Tests run without a terminal, where colored disables colors and both sides
+        // would be plain strings. Force colors so the color order is actually checked.
+        colored::control::set_override(true);
+
         let path_components = vec![
             MAIN_SEPARATOR.to_string(),
             "home".to_string(),
@@ -66,8 +70,8 @@ mod tests {
             "music".to_string(),
         ];
 
-        let expected_colors = vec![
-            MAIN_SEPARATOR.to_string().color(Color::Red).to_string(),
+        let expected_colors = [
+            MAIN_SEPARATOR_STR.color(Color::Red).to_string(),
             "home".color(Color::Green).to_string(),
             "user".color(Color::Yellow).to_string(),
             "documents".color(Color::Blue).to_string(),
@@ -78,9 +82,7 @@ mod tests {
 
         let result = format_color(true, path_components.clone());
 
-        for (actual, expected) in result.iter().zip(expected_colors.iter()) {
-            assert_eq!(actual, expected);
-        }
+        assert_eq!(result, expected_colors);
     }
 
     #[test]
