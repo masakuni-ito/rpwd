@@ -97,3 +97,9 @@ fn help_flag_requests_help() {
     assert_eq!(parse_err(&["-h"]), ErrorKind::DisplayHelp);
     assert_eq!(parse_err(&["--help"]), ErrorKind::DisplayHelp);
 }
+
+#[test]
+fn version_flag_requests_version() {
+    assert_eq!(parse_err(&["-V"]), ErrorKind::DisplayVersion);
+    assert_eq!(parse_err(&["--version"]), ErrorKind::DisplayVersion);
+}

@@ -32,6 +32,8 @@ cargo install --path .
 | `-d, --divide`  | Divide path components with spaces.              |
 | `-c, --color`   | Display the path with colored components.        |
 | `-s, --stairs`  | Display the path in staircase format.            |
+| `-h, --help`    | Print help.                                      |
+| `-V, --version` | Print version.                                   |
 
 ## License
 
